@@ -45,6 +45,28 @@ docker run --rm -p 127.0.0.1:8000:8000 --env-file .env -e MCP_HOST=0.0.0.0 evest
 The `-e MCP_HOST=0.0.0.0` overrides any `MCP_HOST` in `.env`. Left at `127.0.0.1`, the server
 would only listen inside the container and the port mapping would lead nowhere.
 
+### Published image
+
+`.github/workflows/image.yml` runs the tests and lint, then builds the image for `linux/amd64` and
+`linux/arm64` and pushes it to the GitHub Container Registry as `ghcr.io/<owner>/<repo>`. It
+authenticates with the workflow's own `GITHUB_TOKEN`, so there are no secrets to set up.
+
+| Trigger | Tags pushed |
+|---|---|
+| push to `main` | `main`, `sha-<commit>` |
+| tag `v1.2.3` | `1.2.3`, `1.2`, `latest`, `sha-<commit>` |
+| pull request | none (the image is built, not pushed) |
+
+So `latest` means the newest release, and nothing gets that tag until you push a `v*` tag:
+
+```bash
+git tag v0.1.0 && git push origin v0.1.0
+```
+
+To run the published image instead of building one, delete `build: .` from `compose.yaml` and set
+`image: ghcr.io/<owner>/<repo>:latest`. GitHub may create the package as private on its first
+push; check its visibility under the repository's Packages if others need to pull it.
+
 ## Configuration
 
 | Variable | Required | Default | Meaning |

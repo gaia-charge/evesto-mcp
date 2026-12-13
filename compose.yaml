@@ -1,0 +1,22 @@
+services:
+  evesto-mcp:
+    build: .
+    image: evesto-mcp
+    env_file: .env
+    environment:
+      # Inside the container the server must listen on all interfaces; the port
+      # mapping below decides who can reach it.
+      MCP_HOST: 0.0.0.0
+      MCP_PORT: "8000"
+    ports:
+      # Published on the host's loopback only. Put a TLS proxy in front before
+      # exposing it further: the bearer token must not cross the network in clear.
+      - "127.0.0.1:${EVESTO_MCP_PORT:-8000}:8000"
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true

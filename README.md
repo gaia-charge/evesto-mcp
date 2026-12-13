@@ -21,6 +21,30 @@ if the token isn't set.
 If your MCP client launches the server itself, run `uv run evesto-mcp --transport stdio` instead.
 No token is needed there because the client owns the process.
 
+## Running it in Docker
+
+```bash
+cp .env.example .env   # then fill in the two keys and MCP_AUTH_TOKEN
+docker compose up -d --build
+```
+
+Compose publishes the server on the host's loopback, so the address is the same
+`http://127.0.0.1:8000/mcp`. Set `EVESTO_MCP_PORT` if you want a different host port.
+
+Inside the container the server runs as a non-root user, and the filesystem is read-only. The
+health check requests `/mcp` and treats the 401 it gets back as a sign of life. `.env` is listed in
+`.dockerignore`, so your keys stay out of the image.
+
+Without Compose:
+
+```bash
+docker build -t evesto-mcp .
+docker run --rm -p 127.0.0.1:8000:8000 --env-file .env -e MCP_HOST=0.0.0.0 evesto-mcp
+```
+
+The `-e MCP_HOST=0.0.0.0` overrides any `MCP_HOST` in `.env`. Left at `127.0.0.1`, the server
+would only listen inside the container and the port mapping would lead nowhere.
+
 ## Configuration
 
 | Variable | Required | Default | Meaning |
@@ -33,9 +57,10 @@ No token is needed there because the client owns the process.
 | `MCP_READ_ONLY` | no | `false` | `true` exposes only `GET` endpoints |
 | `MCP_TOOLSETS` | no | all | Comma-separated API groups to expose, e.g. `chargepoints,chargepoint_status,sessions` |
 
-When bound to `127.0.0.1`, the MCP SDK also turns on DNS-rebinding protection and only accepts
-`localhost` Host headers. To put it behind a reverse proxy, bind to `0.0.0.0` and terminate TLS at
-the proxy. Don't send the bearer token over plain HTTP.
+Binding to `127.0.0.1` also makes the MCP SDK turn on DNS-rebinding protection, which only accepts
+`localhost` Host headers. For access from other machines, bind to `0.0.0.0` (the Docker image
+already does) and put a reverse proxy with TLS in front. The bearer token shouldn't cross a network
+as plain HTTP.
 
 All 106 tool definitions add up to roughly 37k tokens of context, which is a lot to load into
 every conversation. `MCP_TOOLSETS` and `MCP_READ_ONLY` are there to trim it. The groups:
